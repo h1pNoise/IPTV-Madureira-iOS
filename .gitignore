@@ -1,0 +1,6 @@
+build/
+output/
+*.xcuserstate
+xcuserdata/
+Pods/
+IPTVMadureira.xcworkspace/

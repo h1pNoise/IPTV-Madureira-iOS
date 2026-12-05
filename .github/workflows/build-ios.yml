@@ -1,0 +1,22 @@
+name: Compilar IPA para AltStore
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compilar e empacotar
+        run: bash scripts/build-ipa.sh
+      - name: Guardar IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: IPTV-Madureira-iOS
+          path: output/IPTV-Madureira-iOS.ipa
+          if-no-files-found: error
+          retention-days: 7
