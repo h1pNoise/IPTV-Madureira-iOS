@@ -1,0 +1,42 @@
+{
+  "name": "IPTV Madureira",
+  "identifier": "pt.madureira.iptv.source",
+  "sourceURL": "https://raw.githubusercontent.com/h1pNoise/IPTV-Madureira-iOS/main/altstore-source.json",
+  "subtitle": "Leitor IPTV para iPhone e iPad",
+  "description": "Fonte da IPTV Madureira para AltStore Classic. Adiciona a tua própria lista Xtream Codes ou M3U na aplicação.",
+  "iconURL": "https://raw.githubusercontent.com/h1pNoise/IPTV-Madureira-iOS/main/IPTVMadureira/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+  "website": "https://github.com/h1pNoise/IPTV-Madureira-iOS",
+  "tintColor": "#00BDEB",
+  "featuredApps": [
+    "pt.madureira.iptv.ios"
+  ],
+  "apps": [
+    {
+      "name": "IPTV Madureira",
+      "bundleIdentifier": "pt.madureira.iptv.ios",
+      "developerName": "Madureira",
+      "subtitle": "Os teus canais, diretamente no iPhone.",
+      "localizedDescription": "Leitor IPTV nativo para iPhone e iPad com VLC. Liga diretamente ao fornecedor da tua lista Xtream Codes ou M3U.\n\nInclui pastas, Canais Portugal por ordem NOS, favoritos, últimos canais vistos com opção de apagar o histórico, reprodução em ecrã inteiro, guia Xtream com capas quando fornecidas, seleção de transmissões, formatos de imagem e controlos de volume.\n\nOs dados de acesso ficam guardados no dispositivo. Requer iOS 16 ou superior. A app não fornece listas nem canais.\n\nPrimeira versão de teste. A reprodução ainda precisa de ser verificada num iPhone físico.",
+      "iconURL": "https://raw.githubusercontent.com/h1pNoise/IPTV-Madureira-iOS/main/IPTVMadureira/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+      "tintColor": "#00BDEB",
+      "category": "entertainment",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "date": "2026-12-05",
+          "localizedDescription": "Primeira versão nativa para iPhone e iPad, com Xtream/M3U, leitor VLC, favoritos, histórico, guia e formatos de imagem.",
+          "downloadURL": "https://github.com/h1pNoise/IPTV-Madureira-iOS/releases/download/v1.0.0/IPTV-Madureira-iOS.ipa",
+          "size": 18700523,
+          "minOSVersion": "16.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}
+
