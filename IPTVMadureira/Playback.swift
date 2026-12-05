@@ -281,10 +281,11 @@ struct PlayerScreen: View {
                         }
                         Button("Tentar outro formato TS / HLS") {
                             var parts = URLComponents(url: channel.url, resolvingAgainstBaseURL: false)
-                            if parts?.path.hasSuffix(".ts") == true {
-                                parts?.path = String(parts!.path.dropLast(3)) + ".m3u8"
-                            } else if parts?.path.hasSuffix(".m3u8") == true {
-                                parts?.path = String(parts!.path.dropLast(5)) + ".ts"
+                            let path = parts?.path ?? ""
+                            if path.hasSuffix(".ts") {
+                                parts?.path = String(path.dropLast(3)) + ".m3u8"
+                            } else if path.hasSuffix(".m3u8") {
+                                parts?.path = String(path.dropLast(5)) + ".ts"
                             }
                             if let url = parts?.url { engine.play(url) }
                         }

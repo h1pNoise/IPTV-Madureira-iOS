@@ -2,6 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+mkdir -p build
+xcrun swiftc -swift-version 5 -parse-as-library IPTVMadureira/Catalog.swift scripts/CoreChecks.swift -o build/catalog-checks
+build/catalog-checks
 pod install --repo-update
 
 xcodebuild -workspace IPTVMadureira.xcworkspace -scheme IPTVMadureira \

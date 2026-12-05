@@ -111,7 +111,11 @@ enum CatalogDisk {
     static func write(_ channels: [Channel], access: Access) throws {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         let data = try JSONEncoder().encode(CatalogSnapshot(fingerprint: access.fingerprint, channels: channels))
-        try data.write(to: file, options: [.atomic, .completeFileProtection])
+        var options: Data.WritingOptions = [.atomic]
+        #if os(iOS)
+        options.insert(.completeFileProtection)
+        #endif
+        try data.write(to: file, options: options)
         var url = file
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
@@ -186,8 +190,7 @@ enum Provider {
             try Task.checkCancellation()
             let id = string(row["stream_id"])
             guard !id.isEmpty else { return nil }
-            let stream = base.appendingPathComponent("live").appendingPathComponent(access.user)
-                .appendingPathComponent(access.password).appendingPathComponent(id + ".ts")
+            let stream = streamURL(base: base, user: access.user, password: access.password, id: id)
             return Channel(name: string(row["name"]), group: names[string(row["category_id"])] ?? "Sem categoria", url: stream,
                            logo: try? validURL(string(row["stream_icon"])), streamID: id)
         }
@@ -197,6 +200,15 @@ enum Provider {
         if let text = value as? String { return text }
         if let number = value as? NSNumber { return number.stringValue }
         return ""
+    }
+
+    static func streamURL(base: URL, user: String, password: String, id: String) -> URL {
+        let allowed = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#%"))
+        let path = [user, password, id + ".ts"].map { $0.addingPercentEncoding(withAllowedCharacters: allowed)! }
+        var parts = URLComponents(url: base, resolvingAgainstBaseURL: false)!
+        parts.percentEncodedPath = parts.percentEncodedPath.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        parts.percentEncodedPath = "/" + ([parts.percentEncodedPath, "live"].filter { !$0.isEmpty } + path).joined(separator: "/")
+        return parts.url!
     }
 
     static func parseM3U(_ data: Data, base: URL) throws -> [Channel] {
