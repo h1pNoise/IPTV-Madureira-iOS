@@ -35,6 +35,11 @@ struct Channel: Codable, Identifiable, Hashable {
     var url: URL
     var logo: URL?
     var streamID: String?
+    var contentType: String?
+    var seriesID: String?
+    var subtitleTitle: String?
+    var subtitleSeason: Int?
+    var subtitleEpisode: Int?
     var id: String { name + "|" + group }
 }
 
@@ -267,12 +272,15 @@ struct NosLineup: Decodable {
 
 struct CatalogIndex {
     let channels: [Channel]
+    let allMedia: [Channel]
     let byID: [String: Channel]
     let folders: [String]
     let groups: [String: [Channel]]
     let portugal: [ChannelChoice]
 
-    init(_ channels: [Channel]) {
+    init(_ allChannels: [Channel]) {
+        allMedia = allChannels
+        let channels = allChannels.filter { $0.kind == .live }
         self.channels = channels
         byID = Dictionary(channels.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         groups = Dictionary(grouping: channels, by: \.group)
@@ -359,7 +367,7 @@ final class LibraryModel: ObservableObject {
                 catch { warning = error.localizedDescription }
                 if warning == nil {
                     do {
-                        try await Task.detached { try CatalogDisk.write(result.channels, access: input) }.value
+                        try await Task.detached { try CatalogDisk.write(result.allMedia, access: input) }.value
                     } catch { warning = "O acesso ficou guardado. A lista terá de ser descarregada ao voltar a abrir a app." }
                 }
                 index = result

@@ -40,5 +40,27 @@ struct CoreChecks {
             fatalError("An HTML error page must not become a playlist")
         } catch AppError.message { }
         print("Native catalog checks passed")
+        let movie = Channel(name:"Filme",group:"PT",url:URL(string:"https://example.com/movie/u/p/1.mp4")!)
+        let liveCinema = Channel(name:"Cinema TV",group:"Movies",url:URL(string:"https://example.com/live/u/p/1.ts")!)
+        precondition(movie.kind == .movie && liveCinema.kind == .live)
+        precondition(CatalogIndex([movie,liveCinema]).channels.count == 1)
+        precondition(CatalogIndex([movie,liveCinema]).allMedia.count == 2)
+        let oldJSON = #"{"name":"Canal","group":"PT","url":"https://example.com/live/1.ts"}"#
+        let oldChannel = try JSONDecoder().decode(Channel.self,from:Data(oldJSON.utf8))
+        precondition(oldChannel.kind == .live)
+        let srt = "1\r\n00:00:01,000 --> 00:00:02,400\r\nOlá\r\n\r\n2\r\n00:00:04,000 --> 00:00:06,000\r\n<b>Outra fala</b>"
+        let parsed = SubtitleCore.parse(srt)
+        precondition(parsed.count == 2 && parsed[1].text == "Outra fala")
+        precondition(SubtitleCore.text(parsed,time:1.5,delay:2).isEmpty)
+        precondition(SubtitleCore.text(parsed,time:3.5,delay:2) == "Olá")
+        precondition(SubtitleCore.parse("<html>Erro</html>").isEmpty)
+        let times:[(Double,Double)] = [(1,2.4),(4,6),(8,9),(11,14),(16,17),(19,22),(25,26),(28,31)]
+        let cues = times.map { SubtitleCue(start:$0.0,end:$0.1,text:"Fala") }
+        for delay in [2.4,-1.8] {
+            let samples = (0..<350).map { i -> (Double,Double) in let t = Double(i)/10;return (t,SubtitleCore.text(cues,time:t,delay:delay).isEmpty ? 0.005:0.2) }
+            precondition(abs((SubtitleCore.estimate(samples:samples,cues:cues) ?? 999)-delay)<0.15)
+        }
+        precondition(SubtitleCore.estimate(samples:(0..<350).map { (Double($0)/10,0) },cues:cues) == nil)
+        print("VOD classification, old cache compatibility, SRT and synchronization checks passed")
     }
 }

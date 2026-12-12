@@ -6,6 +6,7 @@ import AVFoundation
 enum ImageMode: String, CaseIterable {
     case fit = "Best Fit"
     case wide = "16:9"
+    case ultrawide = "21:9"
     case tall = "16:10"
     case standard = "4:3"
     case center = "Center"
@@ -28,6 +29,57 @@ final class PlaybackEngine: NSObject, ObservableObject, VLCMediaPlayerDelegate {
     @Published var failed = false
     @Published var volume = UserDefaults.standard.integer(forKey: "hasVolume") == 1 ? UserDefaults.standard.double(forKey: "playerVolume") : 100
     @Published var software = UserDefaults.standard.bool(forKey: "softwareDecoder")
+    @Published var elapsed = 0.0
+    @Published var duration = 0.0
+    @Published var canSeek = false
+    @Published var cues: [SubtitleCue] = []
+    @Published var captionText = ""
+    @Published var subtitleDelay = 0.0
+    @Published var captionsEnabled = true
+    @Published var muted = false
+    @Published var audioTrack = -1
+    @Published var nativeSubtitle = -1
+    @Published var audioChoices: [(Int,String)] = []
+    @Published var subtitleChoices: [(Int,String)] = []
+    @Published var loopA: Double?
+    @Published var loopB: Double?
+    @Published var sourceID = UUID()
+    @Published var statistics = "A aguardar vídeo…"
+    var repeatVideo = false, autoplay = true
+    var requestedRate = 1.0
+    private(set) var sourceURL: URL?
+    private var clock: Task<Void,Never>?
+    var loopDescription: String { guard let a = loopA else { return "Desativado" };return String(format:"A %.1f s",a) + (loopB.map { String(format:" · B %.1f s",$0) } ?? "") }
+    func loadCaptions(_ text: String) throws {
+        let parsed = SubtitleCore.parse(text)
+        guard !parsed.isEmpty else { throw AppError.message("Escolhe uma legenda SRT ou WebVTT válida.") }
+        cues = parsed;captionsEnabled = true;subtitleDelay = 0;player?.currentVideoSubTitleIndex = -1;nativeSubtitle = -1
+    }
+    func seek(_ seconds: Double) { guard canSeek else { return };player?.time = VLCTime(int:Int32(max(0,min(max(0,duration-0.1),seconds))*1000)) }
+    func setRate(_ value: Double) { requestedRate = value;player?.rate = Float(value) }
+    func setMuted(_ value: Bool) { muted = value;player?.audio?.volume = value ? 0 : Int32(volume) }
+    func selectAudio(_ value: Int) { audioTrack = value;player?.currentAudioTrackIndex = Int32(value) }
+    func selectSubtitle(_ value: Int) { nativeSubtitle = value;player?.currentVideoSubTitleIndex = Int32(value);if value >= 0 { captionsEnabled = false } }
+    private func startClock() {
+        clock?.cancel()
+        clock = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self,let current = self.player else { return }
+                self.elapsed = max(0,Double(current.time?.intValue ?? 0)/1000)
+                self.duration = max(0,Double(current.media?.length?.intValue ?? 0)/1000)
+                self.canSeek = current.isSeekable && self.duration>0
+                self.captionText = self.captionsEnabled ? SubtitleCore.text(self.cues,time:self.elapsed,delay:self.subtitleDelay) : ""
+                let size = current.videoSize
+                self.statistics = "Resolução: \(Int(size.width)) × \(Int(size.height))\nTempo: \(Int(self.elapsed)) / \(Int(self.duration)) s\nLeitor: VLC · \(self.software ? "software" : "automático")"
+                let audioNames = current.audioTrackNames as? [String] ?? [],audioIDs = current.audioTrackIndexes as? [NSNumber] ?? []
+                self.audioChoices = zip(audioIDs,audioNames).map { ($0.0.intValue,$0.1) };self.audioTrack = Int(current.currentAudioTrackIndex)
+                let subNames = current.videoSubTitlesNames as? [String] ?? [],subIDs = current.videoSubTitlesIndexes as? [NSNumber] ?? []
+                self.subtitleChoices = zip(subIDs,subNames).map { ($0.0.intValue,$0.1) };self.nativeSubtitle = Int(current.currentVideoSubTitleIndex)
+                if let a = self.loopA,let b = self.loopB,self.elapsed>=b,self.canSeek { self.seek(a) }
+                try? await Task.sleep(nanoseconds:200_000_000)
+            }
+        }
+    }
     var onPlaying: (() -> Void)?
     let surface = VideoSurface()
     private var player: VLCMediaPlayer?
@@ -43,6 +95,8 @@ final class PlaybackEngine: NSObject, ObservableObject, VLCMediaPlayerDelegate {
 
     func play(_ url: URL) {
         stop()
+        sourceURL = url
+        sourceID = UUID()
         let token = UUID()
         streamToken = token
         failed = false
@@ -63,6 +117,7 @@ final class PlaybackEngine: NSObject, ObservableObject, VLCMediaPlayerDelegate {
         setVolume(volume)
         fit()
         next.play()
+        startClock()
         startup = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 25_000_000_000)
             guard !Task.isCancelled, let self, self.streamToken == token, !self.isPlaying else { return }
@@ -72,6 +127,7 @@ final class PlaybackEngine: NSObject, ObservableObject, VLCMediaPlayerDelegate {
     }
 
     func stop() {
+        clock?.cancel();clock = nil;cues = [];captionText = "";subtitleDelay = 0;loopA = nil;loopB = nil;sourceID = UUID();elapsed = 0;duration = 0;canSeek = false
         startup?.cancel()
         startup = nil
         streamToken = UUID()
@@ -94,9 +150,9 @@ final class PlaybackEngine: NSObject, ObservableObject, VLCMediaPlayerDelegate {
     func pause() { player?.pause() }
 
     func setVolume(_ value: Double) {
-        let bounded = max(0, min(100, value))
+        let bounded = max(0, min(200, value))
         volume = bounded
-        player?.audio?.volume = Int32(bounded)
+        player?.audio?.volume = muted ? 0 : Int32(bounded)
         UserDefaults.standard.set(1, forKey: "hasVolume")
         UserDefaults.standard.set(bounded, forKey: "playerVolume")
     }
@@ -113,7 +169,7 @@ final class PlaybackEngine: NSObject, ObservableObject, VLCMediaPlayerDelegate {
         player.scaleFactor = mode == .center ? 1 : 0
         let size = surface.bounds.size
         switch mode {
-        case .wide, .tall, .standard:
+        case .wide, .tall, .standard, .ultrawide:
             mode.rawValue.withCString { player.videoAspectRatio = UnsafeMutablePointer(mutating: $0) }
         case .stretch:
             if size.width > 0 && size.height > 0 {
@@ -140,7 +196,9 @@ final class PlaybackEngine: NSObject, ObservableObject, VLCMediaPlayerDelegate {
                 self.startup?.cancel()
                 self.isPlaying = true
                 self.failed = false
-                self.status = "Em direto"
+                self.status = "A reproduzir"
+                current.rate = Float(self.requestedRate)
+                if !self.autoplay { current.pause() }
                 self.setVolume(self.volume)
                 self.fit()
                 self.onPlaying?()
@@ -149,7 +207,10 @@ final class PlaybackEngine: NSObject, ObservableObject, VLCMediaPlayerDelegate {
                 self.status = "Em pausa"
             case .buffering:
                 self.status = "A carregar…"
-            case .error, .ended:
+            case .ended:
+                if self.repeatVideo && self.canSeek { current.time = VLCTime(int:0);current.play() }
+                else { self.isPlaying = false;self.failed = false;self.status = "Vídeo terminado" }
+            case .error:
                 self.isPlaying = false
                 self.failed = true
                 self.status = "Transmissão indisponível. Experimenta outra fonte."
@@ -181,6 +242,10 @@ struct PlayerScreen: View {
     @State private var controls = true
     @State private var guide = false
     @State private var audio = false
+    @State private var settings = false
+    @State private var hud = false
+    @State private var opensubtitles = false
+    @StateObject private var preferences = PlayerPreferences()
     @State private var hideTask: Task<Void, Never>?
     @State private var autoTried = Set<Int>()
     @AppStorage("imageMode") private var imageMode = ImageMode.fit.rawValue
@@ -197,10 +262,18 @@ struct PlayerScreen: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            NativeVideo(engine: engine).ignoresSafeArea().contentShape(Rectangle()).onTapGesture {
-                controls.toggle()
-                scheduleHide()
-            }
+            NativeVideo(engine: engine).ignoresSafeArea()
+                .scaleEffect(preferences.zoom).rotationEffect(.degrees(Double(preferences.rotation)))
+                .scaleEffect(x: preferences.mirror ? -1 : 1, y: 1)
+                .contentShape(Rectangle())
+                .gesture(TapGesture(count: 2).exclusively(before: TapGesture(count: 1)).onEnded { value in
+                    switch value {
+                    case .first: engine.stop(); dismiss()
+                    case .second: controls.toggle(); scheduleHide()
+                    }
+                })
+            SubtitleHUDOverlay(engine: engine, editing: $hud)
+            if preferences.stats { VStack { Text(engine.statistics).font(.caption.monospaced()).padding(8).background(.black.opacity(0.7));Spacer() }.padding(.top,65).allowsHitTesting(false) }
             if controls || engine.failed {
                 VStack {
                     HStack {
@@ -218,11 +291,13 @@ struct PlayerScreen: View {
                     controlPanel
                 }
             }
+            VStack { HStack { Spacer();Button { engine.stop();dismiss() } label: { Image(systemName:"xmark.circle.fill").font(.title).padding(10).background(.black.opacity(0.4),in:Circle()) }.accessibilityLabel("Sair do ecrã inteiro") };Spacer() }.padding(8)
         }
+        .clipped()
         .foregroundColor(.white)
         .statusBarHidden()
         .onAppear {
-            engine.onPlaying = { library.remember(choice.id) }
+            engine.onPlaying = { if channel.kind == .live { library.remember(choice.id) } }
             tune()
         }
         .onDisappear { hideTask?.cancel(); engine.stop() }
@@ -234,6 +309,9 @@ struct PlayerScreen: View {
                 startVariant()
             }
         }
+        .sheet(isPresented: $settings, onDismiss: scheduleHide) { PlayerSettingsScreen(engine:engine,preferences:preferences,channel:channel,imageMode:$imageMode) }
+        .sheet(isPresented: $opensubtitles, onDismiss: scheduleHide) { OSSearchScreen(engine:engine,channel:channel) }
+        .onChange(of: hud) { _ in if hud { hideTask?.cancel() } else { scheduleHide() } }
         .sheet(isPresented: $guide, onDismiss: scheduleHide) {
             ProgrammeScreen(channel: channel, access: library.access)
         }
@@ -253,6 +331,13 @@ struct PlayerScreen: View {
 
     private var controlPanel: some View {
         VStack(spacing: 14) {
+            if channel.kind != .live {
+                HStack {
+                    Text(String(format:"%02d:%02d",Int(engine.elapsed)/60,Int(engine.elapsed)%60)).font(.caption.monospacedDigit())
+                    Slider(value:Binding(get:{ engine.elapsed },set:engine.seek),in:0...max(1,engine.duration)).disabled(!engine.canSeek)
+                    Text(String(format:"%02d:%02d",Int(engine.duration)/60,Int(engine.duration)%60)).font(.caption.monospacedDigit())
+                }
+            }
             HStack(spacing: 30) {
                 Button { step(-1) } label: { Image(systemName: "backward.end.fill") }.accessibilityLabel("Canal anterior")
                 Button { engine.togglePause(); scheduleHide() } label: {
@@ -263,7 +348,10 @@ struct PlayerScreen: View {
             }.font(.title2)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 16) {
-                    Button("Guia") { hideTask?.cancel(); guide = true }
+                    if channel.kind == .live { Button("Guia") { hideTask?.cancel(); guide = true } }
+                    Button("HUD") { hideTask?.cancel();hud.toggle() }
+                    Button("Definições") { hideTask?.cancel();settings = true }
+                    if channel.kind != .live { Button("OpenSubtitles") { hideTask?.cancel();opensubtitles = true } }
                     if choice.variants.count > 1 {
                         Button("Fonte anterior") { cycle(-1) }.tint(.red)
                         Button("Próxima fonte") { cycle(1) }.tint(.blue)
@@ -303,6 +391,9 @@ struct PlayerScreen: View {
     }
     private func startVariant() {
         autoTried.insert(variant)
+        engine.requestedRate = preferences.rate
+        engine.repeatVideo = preferences.repeatVideo && channel.kind != .live
+        engine.autoplay = preferences.autoplay
         engine.play(channel.url)
         engine.setMode(ImageMode(rawValue: imageMode) ?? .fit)
         controls = true
@@ -318,7 +409,7 @@ struct PlayerScreen: View {
     }
     private func scheduleHide() {
         hideTask?.cancel()
-        guard controls && !audio && !guide else { return }
+        guard controls && !audio && !guide && !settings && !hud && !opensubtitles else { return }
         hideTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 7_000_000_000)
             if !Task.isCancelled && engine.isPlaying { controls = false }

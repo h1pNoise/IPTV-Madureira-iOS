@@ -5,6 +5,8 @@ enum ChannelSection: String {
     case portugal = "Canais Portugal"
     case favorites = "Favoritos"
     case recent = "Últimos canais vistos"
+    case movies = "Filmes"
+    case series = "Séries"
 }
 
 struct PlaybackSelection: Identifiable {
@@ -18,6 +20,7 @@ struct HomeScreen: View {
     @State private var section: ChannelSection?
     @State private var showAccount = false
     @State private var showAbout = false
+    @State private var showSubtitles = false
     private let columns = [GridItem(.adaptive(minimum: 250), spacing: 14)]
 
     var body: some View {
@@ -32,6 +35,8 @@ struct HomeScreen: View {
                                 tile(.portugal, icon: "flag", color: .green, detail: "Ordem NOS · Transmissões alternativas")
                                 tile(.favorites, icon: "star.fill", color: .orange, detail: "Os teus canais de sempre")
                                 tile(.recent, icon: "clock", color: .purple, detail: "Retoma os canais recentes")
+                                tile(.movies, icon: "film", color: .indigo, detail: "Filmes a pedido com capas")
+                                tile(.series, icon: "play.rectangle", color: .teal, detail: "Séries, temporadas e episódios")
                             }
                             Button { library.connect() } label: { Label("Atualizar lista", systemImage: "arrow.clockwise") }
                                 .disabled(library.busy)
@@ -46,6 +51,7 @@ struct HomeScreen: View {
             .navigationTitle("IPTV Madureira")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) { Button("OpenSubtitles") { showSubtitles = true } }
                 if library.index != nil {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Menu("Conta") {
@@ -58,10 +64,13 @@ struct HomeScreen: View {
             }
             .navigationDestination(isPresented: Binding(get: { section != nil }, set: { if !$0 { section = nil } })) {
                 if let section {
-                    if section == .live { FoldersScreen(library: library) }
+                    if section == .movies { OnDemandScreen(library: library, kind: .movie) }
+                    else if section == .series { OnDemandScreen(library: library, kind: .series) }
+                    else if section == .live { FoldersScreen(library: library) }
                     else { ChannelsScreen(library: library, section: section) }
                 }
             }
+            .sheet(isPresented: $showSubtitles) { OSAccountScreen() }
             .confirmationDialog("Esquecer o acesso guardado?", isPresented: $showAccount, titleVisibility: .visible) {
                 Button("Esquecer", role: .destructive) { library.signOut(forget: true) }
             }
@@ -69,7 +78,7 @@ struct HomeScreen: View {
                 Button("OK") { library.message = nil }
             } message: { Text(library.message ?? "") }
             .alert("Sobre o leitor", isPresented: $showAbout) { Button("Fechar", role: .cancel) {} } message: {
-                Text("IPTV Madureira iOS 1.0\nLeitor nativo com MobileVLCKit 3.7.5.\n© VideoLAN e contribuidores, LGPL 2.1 ou posterior.\nCódigo-fonte e licenças em code.videolan.org/videolan/VLCKit e code.videolan.org/videolan/vlc.\nA app não fornece canais.")
+                Text("IPTV Madureira iOS 1.1 · Teste\nLeitor nativo com MobileVLCKit 3.7.5.\n© VideoLAN e contribuidores, LGPL 2.1 ou posterior.\nCódigo-fonte e licenças em code.videolan.org/videolan/VLCKit e code.videolan.org/videolan/vlc.\nA app não fornece canais.")
             }
         }
     }
@@ -149,6 +158,7 @@ struct ChannelsScreen: View {
     private var choices: [ChannelChoice] {
         guard let index = library.index else { return [] }
         switch section {
+        case .movies, .series: return []
         case .portugal: return index.portugal
         case .recent: return library.recent.compactMap { index.byID[$0] }.map { ChannelChoice(variants: [$0]) }
         case .favorites: return index.channels.filter { library.favorites.contains($0.id) }.map { ChannelChoice(variants: [$0]) }
