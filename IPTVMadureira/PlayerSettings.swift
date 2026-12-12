@@ -118,9 +118,18 @@ struct PlayerSettingsScreen: View {
     }
 }
 
+struct PlayerControlsHeight: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value:inout CGFloat,nextValue:()->CGFloat) { value = nextValue() }
+}
+struct SubtitleCaptionSize: PreferenceKey {
+    static var defaultValue: CGSize = .zero
+    static func reduce(value:inout CGSize,nextValue:()->CGSize) { value = nextValue() }
+}
 struct SubtitleHUDOverlay: View {
     @ObservedObject var engine: PlaybackEngine
     @Binding var editing: Bool
+    var bottomInset: CGFloat = 0
     @AppStorage("subtitleX") private var x = 0.5
     @AppStorage("subtitleY") private var y = 0.72
     @AppStorage("subtitleSize") private var size = 24.0
@@ -128,6 +137,8 @@ struct SubtitleHUDOverlay: View {
     @State private var running = false
     @State private var suggestion: Double?
     @State private var syncTask: Task<Void,Never>?
+    @State private var captionSize: CGSize = .zero
+    @State private var syncID = UUID()
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment:.topTrailing) {
@@ -135,9 +146,10 @@ struct SubtitleHUDOverlay: View {
                     Text(engine.captionText.isEmpty ? "Arrasta as legendas para aqui" : engine.captionText)
                         .font(.system(size:size,weight:.medium)).multilineTextAlignment(.center).foregroundColor(.white)
                         .padding(6).background(.black.opacity(0.65),in:RoundedRectangle(cornerRadius:6))
+                        .background(GeometryReader { text in Color.clear.preference(key:SubtitleCaptionSize.self,value:text.size) })
                         .overlay(RoundedRectangle(cornerRadius:6).stroke(editing ? Color.cyan : .clear,lineWidth:2))
                         .frame(maxWidth:geometry.size.width*0.9)
-                        .position(x:geometry.size.width*x,y:geometry.size.height*y)
+                        .position(x:SubtitleCore.center(fraction:x,length:geometry.size.width,extent:captionSize.width),y:SubtitleCore.center(fraction:y,length:geometry.size.height,extent:captionSize.height,inset:bottomInset))
                         .gesture(DragGesture(minimumDistance:0,coordinateSpace:.named("subtitleHUD")).onChanged { value in
                             guard editing else { return };x = max(0.1,min(0.9,value.location.x/geometry.size.width));y = max(0.1,min(0.9,value.location.y/geometry.size.height))
                         }).allowsHitTesting(editing)
@@ -151,18 +163,18 @@ struct SubtitleHUDOverlay: View {
                             HStack { Button("−0,1 s") { engine.subtitleDelay = max(-120,engine.subtitleDelay-0.1) };Text(String(format:"%+.1f s",engine.subtitleDelay));Button("+0,1 s") { engine.subtitleDelay = min(120,engine.subtitleDelay+0.1) } }
                             Button("Redefinir") { syncTask?.cancel();suggestion = nil;x = 0.5;y = 0.72;size = 24;engine.subtitleDelay = 0 }
                             Button(running ? "Cancelar análise" : "Tentar sincronizar com áudio") {
-                                if running { syncTask?.cancel();running = false;return }
-                                guard !engine.cues.isEmpty,let url = engine.sourceURL else { message = "Ativa uma legenda de texto antes de analisar.";return }
-                                running = true;suggestion = nil;message = "Análise experimental de até 40 s de áudio. Abre uma ligação adicional ao fornecedor. Não usa microfone nem envia áudio a IA."
-                                let source = engine.sourceID,time = engine.elapsed,cues = engine.cues
-                                syncTask = Task { do { let result = try await SubtitleAudio.estimate(url:url,position:time,cues:cues);try Task.checkCancellation();guard source == engine.sourceID else { running = false;return };suggestion = result;message = result.map { String(format:"Sugestão: %+.1f s. Aplica e confirma ao ouvir.",$0) } ?? "Não foi encontrado um ajuste seguro. Usa o atraso manual." } catch { if !Task.isCancelled { message = error is AppError ? error.localizedDescription : "O iOS não conseguiu analisar esta origem. Usa o atraso manual." } };running = false }
+                                if running { syncID = UUID();syncTask?.cancel();running = false;message = "Análise cancelada.";return }
+                                guard !engine.cues.isEmpty else { message = "Ativa uma legenda de texto antes de analisar.";return }
+                                running = true;suggestion = nil;syncID = UUID();message = "A analisar o áudio já reproduzido pelo VLC. Mantém uma cena com diálogo durante 40 s."
+                                let source = engine.sourceID,cues = engine.cues,token = syncID
+                                syncTask = Task { do { let result = try await SubtitleAudio.estimate(engine:engine,cues:cues) { remaining in if syncID == token { message = "A analisar o áudio do VLC… \(remaining) s. Não pauses nem avances o vídeo." } };try Task.checkCancellation();guard source == engine.sourceID,syncID == token else { return };suggestion = result;message = result.map { String(format:"Sugestão: %+.1f s. Aplica e confirma ao ouvir.",$0) } ?? "Não foi encontrado um ajuste seguro. Usa o atraso manual." } catch { if !Task.isCancelled && syncID == token { message = error is AppError ? error.localizedDescription : "Não foi possível recolher medições do VLC. Usa o ajuste manual." } };if syncID == token { running = false } }
                             }
                             if let suggestion { Button("Aplicar sugestão") { engine.subtitleDelay = suggestion } }
                             Text(message.isEmpty ? "Arrasta o texto. + atraso = aparece mais tarde." : message).font(.caption)
                         }.padding().buttonStyle(.bordered)
                     }.frame(width:min(320,geometry.size.width-24),height:min(380,geometry.size.height*0.65)).background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:14)).padding(12)
                 }
-            }.coordinateSpace(name:"subtitleHUD")
+            }.coordinateSpace(name:"subtitleHUD").onPreferenceChange(SubtitleCaptionSize.self) { captionSize = $0 }
         }.onDisappear { syncTask?.cancel() }.onChange(of:engine.sourceID) { _ in syncTask?.cancel();running = false;suggestion = nil;editing = false }
     }
 }

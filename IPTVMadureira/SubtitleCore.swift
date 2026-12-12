@@ -2,6 +2,12 @@ import Foundation
 
 struct SubtitleCue: Equatable { let start: Double;let end: Double;let text: String }
 enum SubtitleCore {
+    static func center(fraction:Double,length:Double,extent:Double,inset:Double = 0) -> Double {
+        let half = max(0,extent)/2
+        let minimum = min(length/2,half+8)
+        let maximum = max(minimum,length-max(0,inset)-half-12)
+        return max(minimum,min(maximum,length*max(0,min(1,fraction))))
+    }
     static func parse(_ raw: String) -> [SubtitleCue] {
         let text = raw.replacingOccurrences(of:"\r",with:"").replacingOccurrences(of:"\u{FEFF}",with:"")
         let pattern = #"(?m)^((?:\d{1,}:)?\d{2}:\d{2}[,.]\d{3})\s+-->\s+((?:\d{1,}:)?\d{2}:\d{2}[,.]\d{3})[^\n]*\n([\s\S]*?)(?=\n\s*\n|\z)"#

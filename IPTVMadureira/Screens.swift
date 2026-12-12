@@ -78,7 +78,7 @@ struct HomeScreen: View {
                 Button("OK") { library.message = nil }
             } message: { Text(library.message ?? "") }
             .alert("Sobre o leitor", isPresented: $showAbout) { Button("Fechar", role: .cancel) {} } message: {
-                Text("IPTV Madureira iOS 1.1.1 · Teste\nLeitor nativo com MobileVLCKit 3.7.5.\n© VideoLAN e contribuidores, LGPL 2.1 ou posterior.\nCódigo-fonte e licenças em code.videolan.org/videolan/VLCKit e code.videolan.org/videolan/vlc.\nA app não fornece canais.")
+                Text("IPTV Madureira iOS 1.1.2 · Teste\nLeitor nativo com MobileVLCKit 3.7.5.\n© VideoLAN e contribuidores, LGPL 2.1 ou posterior.\nCódigo-fonte e licenças em code.videolan.org/videolan/VLCKit e code.videolan.org/videolan/vlc.\nA app não fornece canais.")
             }
         }
     }

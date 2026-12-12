@@ -2,6 +2,7 @@ import SwiftUI
 import MobileVLCKit
 import MediaPlayer
 import AVFoundation
+import Darwin
 
 enum ImageMode: String, CaseIterable {
     case fit = "Best Fit"
@@ -48,6 +49,16 @@ final class PlaybackEngine: NSObject, ObservableObject, VLCMediaPlayerDelegate {
     var repeatVideo = false, autoplay = true
     var requestedRate = 1.0
     private(set) var sourceURL: URL?
+    var audioPlaybackTime: Double { Double(player?.time.intValue ?? 0)/1000 }
+    func audioMeasurement() -> (time:Double,energy:Double,stamp:Int64)? {
+        guard let player,let loudness = player.momentaryLoudness else { return nil }
+        let value = loudness.loudnessValue
+        guard value.isFinite,value<=10,value >= -120 else { return nil }
+        var base = mach_timebase_info_data_t();mach_timebase_info(&base)
+        let delta = (Double(loudness.date)-Double(mach_absolute_time()))*Double(base.numer)/Double(base.denom)/1_000_000_000
+        guard delta.isFinite,delta > -2,delta < 3 else { return nil }
+        return (max(0,audioPlaybackTime+delta-0.2),pow(10,value/20),loudness.date)
+    }
     private var clock: Task<Void,Never>?
     var loopDescription: String { guard let a = loopA else { return "Desativado" };return String(format:"A %.1f s",a) + (loopB.map { String(format:" · B %.1f s",$0) } ?? "") }
     func loadCaptions(_ text: String) throws {
@@ -249,6 +260,7 @@ struct PlayerScreen: View {
     @State private var opensubtitles = false
     @StateObject private var preferences = PlayerPreferences()
     @State private var orientationBeforeFullscreen: UIInterfaceOrientationMask?
+    @State private var controlPanelHeight: CGFloat = 0
     @State private var hideTask: Task<Void, Never>?
     @State private var autoTried = Set<Int>()
     @AppStorage("imageMode") private var imageMode = ImageMode.fit.rawValue
@@ -277,7 +289,7 @@ struct PlayerScreen: View {
                     }
                 })
             // Keep captions visible, but let taps pass through unless the HUD is being edited.
-            SubtitleHUDOverlay(engine: engine, editing: $hud).allowsHitTesting(hud)
+            SubtitleHUDOverlay(engine: engine, editing: $hud,bottomInset:controls ? controlPanelHeight : 0).allowsHitTesting(hud).zIndex(20)
             if preferences.stats { VStack { Text(engine.statistics).font(.caption.monospaced()).padding(8).background(.black.opacity(0.7));Spacer() }.padding(.top,65).allowsHitTesting(false) }
             if controls || engine.failed {
                 VStack {
@@ -293,14 +305,15 @@ struct PlayerScreen: View {
                         }.accessibilityLabel("Favorito")
                     }.padding().background(.ultraThinMaterial)
                     Spacer()
-                    controlPanel
+                    controlPanel.background(GeometryReader { geometry in Color.clear.preference(key:PlayerControlsHeight.self,value:geometry.size.height) })
                 }
             }
-            if !controls { VStack { HStack { Spacer();Button { engine.stop();dismiss() } label: { Image(systemName:"xmark.circle.fill").font(.title).padding(10).background(.black.opacity(0.4),in:Circle()) }.accessibilityLabel("Sair do ecrã inteiro") };Spacer() }.padding(8) }
+            if !controls && !hud { VStack { HStack { Spacer();Button { engine.stop();dismiss() } label: { Image(systemName:"xmark.circle.fill").font(.title).padding(10).background(.black.opacity(0.4),in:Circle()) }.accessibilityLabel("Sair do ecrã inteiro") };Spacer() }.padding(8) }
         }
         .clipped()
         .foregroundColor(.white)
         .statusBarHidden()
+        .onPreferenceChange(PlayerControlsHeight.self) { controlPanelHeight = $0 }
         .onAppear {
             engine.onPlaying = { if channel.kind == .live { library.remember(choice.id) } }
             tune()
@@ -316,7 +329,7 @@ struct PlayerScreen: View {
         }
         .sheet(isPresented: $settings, onDismiss: scheduleHide) { PlayerSettingsScreen(engine:engine,preferences:preferences,channel:channel,imageMode:$imageMode) }
         .sheet(isPresented: $opensubtitles, onDismiss: scheduleHide) { OSSearchScreen(engine:engine,channel:channel) }
-        .onChange(of: hud) { _ in if hud { hideTask?.cancel() } else { scheduleHide() } }
+        .onChange(of: hud) { _ in if hud { hideTask?.cancel();controls = false } else { controls = true;scheduleHide() } }
         .sheet(isPresented: $guide, onDismiss: scheduleHide) {
             ProgrammeScreen(channel: channel, access: library.access)
         }

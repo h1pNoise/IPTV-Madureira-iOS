@@ -69,6 +69,12 @@ struct CoreChecks {
         let canonical = OSRedirectRules.canonical([URLQueryItem(name:"query",value:"Example Film"),URLQueryItem(name:"languages",value:"pt-PT")])
         precondition(canonical.map(\.name) == ["languages","query"] && canonical[0].value == "pt-pt" && canonical[1].value == "example film")
         print("OpenSubtitles canonical query and safe redirect checks passed")
+        let captionY = SubtitleCore.center(fraction:0.72,length:589,extent:40,inset:190)
+        precondition(captionY+20 <= 589-190-12, "Captions must remain above the controls")
+        precondition(abs(SubtitleCore.center(fraction:0.72,length:589,extent:40)-589*0.72)<0.001)
+        precondition(SubtitleCore.center(fraction:0,length:1000,extent:200)>=108)
+        precondition(SubtitleCore.center(fraction:1,length:1000,extent:200)<=888)
+        print("Subtitle safe placement checks passed")
         print("VOD classification, old cache compatibility, SRT and synchronization checks passed")
     }
 }
