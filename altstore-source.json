@@ -15,12 +15,21 @@
       "name": "IPTV Madureira",
       "bundleIdentifier": "pt.madureira.iptv.ios",
       "developerName": "Madureira",
-      "subtitle": "Os teus canais, diretamente no iPhone.",
-      "localizedDescription": "Leitor IPTV nativo para iPhone e iPad com VLC. Liga diretamente ao fornecedor da tua lista Xtream Codes ou M3U.\n\nInclui pastas, Canais Portugal por ordem NOS, favoritos, últimos canais vistos com opção de apagar o histórico, reprodução em ecrã inteiro, guia Xtream com capas quando fornecidas, seleção de transmissões, formatos de imagem e controlos de volume.\n\nOs dados de acesso ficam guardados no dispositivo. Requer iOS 16 ou superior. A app não fornece listas nem canais.\n\nPrimeira versão de teste. A reprodução ainda precisa de ser verificada num iPhone físico.",
+      "subtitle": "TV, filmes, séries e legendas no iPhone.",
+      "localizedDescription": "Leitor IPTV nativo para iPhone e iPad com VLC. Liga diretamente à tua lista Xtream Codes ou M3U, sem servidor da aplicação.\n\nTV em direto, Canais Portugal por ordem NOS, variantes, favoritos, histórico e guia. Filmes e séries a pedido com capas, temporadas e episódios Xtream. OpenSubtitles com chave API pessoal e sessão opcional no Keychain. HUD para arrastar e redimensionar legendas importadas, ajustar atraso e tentar sincronizar com áudio. Definições de reprodução, vídeo, áudio, legendas e aparência.\n\nDois toques no vídeo fecham o ecrã inteiro. Um toque mostra os controlos.\n\nVersão de teste: sincronização experimental. Picture-in-picture, modo ambiente e normalização automática indisponíveis nesta versão nativa. Requer iOS 16 ou superior. A app não fornece listas nem canais.",
       "iconURL": "https://raw.githubusercontent.com/h1pNoise/IPTV-Madureira-iOS/main/IPTVMadureira/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "#00BDEB",
       "category": "entertainment",
       "versions": [
+        {
+          "version": "1.1.0",
+          "buildVersion": "2",
+          "date": "2026-12-12",
+          "localizedDescription": "Filmes e séries com capas; OpenSubtitles; HUD das legendas; novas definições; dois toques no vídeo para sair do ecrã inteiro. Sincronização por áudio experimental.",
+          "downloadURL": "https://github.com/h1pNoise/IPTV-Madureira-iOS/releases/download/v1.1.0/IPTV-Madureira-iOS.ipa",
+          "size": 18951412,
+          "minOSVersion": "16.0"
+        },
         {
           "version": "1.0.0",
           "buildVersion": "1",
@@ -39,4 +48,3 @@
   ],
   "news": []
 }
-
