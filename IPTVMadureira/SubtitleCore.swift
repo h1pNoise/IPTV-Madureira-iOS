@@ -2,6 +2,11 @@ import Foundation
 
 struct SubtitleCue: Equatable { let start: Double;let end: Double;let text: String }
 enum SubtitleCore {
+    static func measurementOffset(dateNanoseconds:Double,nowTicks:Double,numerator:Double,denominator:Double) -> Double? {
+        guard denominator>0 else { return nil }
+        let delta = (dateNanoseconds-nowTicks*numerator/denominator)/1_000_000_000
+        return delta.isFinite && delta > -2 && delta < 3 ? delta:nil
+    }
     static func center(fraction:Double,length:Double,extent:Double,inset:Double = 0) -> Double {
         let half = max(0,extent)/2
         let minimum = min(length/2,half+8)

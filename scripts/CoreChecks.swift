@@ -75,6 +75,10 @@ struct CoreChecks {
         precondition(SubtitleCore.center(fraction:0,length:1000,extent:200)>=108)
         precondition(SubtitleCore.center(fraction:1,length:1000,extent:200)<=888)
         print("Subtitle safe placement checks passed")
+        precondition(abs((SubtitleCore.measurementOffset(dateNanoseconds:10_400_000_000,nowTicks:240_000_000,numerator:125,denominator:3) ?? 999)-0.4)<0.001)
+        precondition(SubtitleCore.measurementOffset(dateNanoseconds:10_400_000_000,nowTicks:10_000_000_000,numerator:1,denominator:1) == 0.4)
+        precondition(SubtitleCore.measurementOffset(dateNanoseconds:0,nowTicks:10_000_000_000,numerator:1,denominator:1) == nil)
+        print("VLC nanosecond timing checks passed for ARM and Intel timebases")
         print("VOD classification, old cache compatibility, SRT and synchronization checks passed")
     }
 }

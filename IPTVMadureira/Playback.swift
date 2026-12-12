@@ -55,8 +55,7 @@ final class PlaybackEngine: NSObject, ObservableObject, VLCMediaPlayerDelegate {
         let value = loudness.loudnessValue
         guard value.isFinite,value<=10,value >= -120 else { return nil }
         var base = mach_timebase_info_data_t();mach_timebase_info(&base)
-        let delta = (Double(loudness.date)-Double(mach_absolute_time()))*Double(base.numer)/Double(base.denom)/1_000_000_000
-        guard delta.isFinite,delta > -2,delta < 3 else { return nil }
+        guard let delta = SubtitleCore.measurementOffset(dateNanoseconds:Double(loudness.date),nowTicks:Double(mach_absolute_time()),numerator:Double(base.numer),denominator:Double(base.denom)) else { return nil }
         return (max(0,audioPlaybackTime+delta-0.2),pow(10,value/20),loudness.date)
     }
     private var clock: Task<Void,Never>?
