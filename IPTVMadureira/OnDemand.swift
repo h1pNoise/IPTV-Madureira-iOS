@@ -33,8 +33,8 @@ enum OnDemand {
         var allowed = CharacterSet.urlPathAllowed
         allowed.remove(charactersIn: "/%?#")
         let segments = [type, access.user, access.password, id + "." + ext]
-        parts.percentEncodedPath = parts.percentEncodedPath.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        parts.percentEncodedPath = "/" + ([parts.percentEncodedPath].filter { !$0.isEmpty } + segments.map { $0.addingPercentEncoding(withAllowedCharacters: allowed)! }).joined(separator: "/")
+        let prefix = parts.percentEncodedPath.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        parts.percentEncodedPath = "/" + ([prefix].filter { !$0.isEmpty } + segments.map { $0.addingPercentEncoding(withAllowedCharacters: allowed)! }).joined(separator: "/")
         return parts.url!
     }
     static func catalog(_ original: Access, kind: MediaKind) async throws -> [Channel] {

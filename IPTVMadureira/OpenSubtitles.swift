@@ -34,7 +34,7 @@ enum OSVault {
         try Task.checkCancellation()
         guard version == revision else { return }
         let token = Provider.string(result["token"]), host = Provider.string(result["base_url"])
-        guard !token.isEmpty, token.utf8.count <= 4096 else { throw AppError.message("Resposta de autenticação inválida.") }
+        guard !token.isEmpty, token.utf8.count <= 4096,token.unicodeScalars.allSatisfy({ $0.value >= 33 && $0.value <= 126 }) else { throw AppError.message("Resposta de autenticação inválida.") }
         let allowed = ["api.opensubtitles.com","vip-api.opensubtitles.com"]
         let nextHost = host.isEmpty ? "api.opensubtitles.com" : host
         guard allowed.contains(nextHost) else { throw AppError.message("O OpenSubtitles devolveu um servidor inesperado.") }

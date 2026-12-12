@@ -4,11 +4,11 @@ struct SubtitleCue: Equatable { let start: Double;let end: Double;let text: Stri
 enum SubtitleCore {
     static func parse(_ raw: String) -> [SubtitleCue] {
         let text = raw.replacingOccurrences(of:"\r",with:"").replacingOccurrences(of:"\u{FEFF}",with:"")
-        let pattern = #"(?m)^(\d{1,}:\d{2}:\d{2}[,.]\d{3})\s+-->\s+(\d{1,}:\d{2}:\d{2}[,.]\d{3})[^\n]*\n([\s\S]*?)(?=\n\s*\n|\z)"#
+        let pattern = #"(?m)^((?:\d{1,}:)?\d{2}:\d{2}[,.]\d{3})\s+-->\s+((?:\d{1,}:)?\d{2}:\d{2}[,.]\d{3})[^\n]*\n([\s\S]*?)(?=\n\s*\n|\z)"#
         guard let regex = try? NSRegularExpression(pattern:pattern) else { return [] }
         let source = text as NSString
         return regex.matches(in:text,range:NSRange(location:0,length:source.length)).compactMap { match in
-            func seconds(_ value:String) -> Double { let p = value.replacingOccurrences(of:",",with:".").split(separator:":").compactMap { Double($0) };return p.count == 3 ? p[0]*3600+p[1]*60+p[2] : 0 }
+            func seconds(_ value:String) -> Double { let p = value.replacingOccurrences(of:",",with:".").split(separator:":").compactMap { Double($0) };return p.count == 3 ? p[0]*3600+p[1]*60+p[2] : p.count == 2 ? p[0]*60+p[1] : 0 }
             let start = seconds(source.substring(with:match.range(at:1))),end = seconds(source.substring(with:match.range(at:2)))
             guard end>start else { return nil }
             let text = source.substring(with:match.range(at:3)).replacingOccurrences(of:#"<[^>]*>"#,with:"",options:.regularExpression)

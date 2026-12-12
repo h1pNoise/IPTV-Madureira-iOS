@@ -65,8 +65,8 @@ final class PlaybackEngine: NSObject, ObservableObject, VLCMediaPlayerDelegate {
         clock = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self,let current = self.player else { return }
-                self.elapsed = max(0,Double(current.time?.intValue ?? 0)/1000)
-                self.duration = max(0,Double(current.media?.length?.intValue ?? 0)/1000)
+                self.elapsed = max(0,Double(current.time.intValue)/1000)
+                self.duration = max(0,Double(current.media?.length.intValue ?? 0)/1000)
                 self.canSeek = current.isSeekable && self.duration>0
                 self.captionText = self.captionsEnabled ? SubtitleCore.text(self.cues,time:self.elapsed,delay:self.subtitleDelay) : ""
                 let size = current.videoSize
@@ -85,6 +85,7 @@ final class PlaybackEngine: NSObject, ObservableObject, VLCMediaPlayerDelegate {
     private var player: VLCMediaPlayer?
     private var startup: Task<Void, Never>?
     private var streamToken = UUID()
+    private var pauseOnStart = false
     private var mode: ImageMode = .fit
 
     override init() {
@@ -96,6 +97,7 @@ final class PlaybackEngine: NSObject, ObservableObject, VLCMediaPlayerDelegate {
     func play(_ url: URL) {
         stop()
         sourceURL = url
+        pauseOnStart = !autoplay
         sourceID = UUID()
         let token = UUID()
         streamToken = token
@@ -198,7 +200,7 @@ final class PlaybackEngine: NSObject, ObservableObject, VLCMediaPlayerDelegate {
                 self.failed = false
                 self.status = "A reproduzir"
                 current.rate = Float(self.requestedRate)
-                if !self.autoplay { current.pause() }
+                if self.pauseOnStart { self.pauseOnStart = false;current.pause() }
                 self.setVolume(self.volume)
                 self.fit()
                 self.onPlaying?()
@@ -291,7 +293,7 @@ struct PlayerScreen: View {
                     controlPanel
                 }
             }
-            VStack { HStack { Spacer();Button { engine.stop();dismiss() } label: { Image(systemName:"xmark.circle.fill").font(.title).padding(10).background(.black.opacity(0.4),in:Circle()) }.accessibilityLabel("Sair do ecrã inteiro") };Spacer() }.padding(8)
+            if !controls { VStack { HStack { Spacer();Button { engine.stop();dismiss() } label: { Image(systemName:"xmark.circle.fill").font(.title).padding(10).background(.black.opacity(0.4),in:Circle()) }.accessibilityLabel("Sair do ecrã inteiro") };Spacer() }.padding(8) }
         }
         .clipped()
         .foregroundColor(.white)

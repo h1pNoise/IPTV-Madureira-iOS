@@ -4,6 +4,12 @@ App nativa para iOS 16 ou superior com leitor MobileVLCKit. Liga diretamente ao 
 
 Inclui pastas, Canais Portugal por ordem NOS, variantes de transmissão, favoritos, últimos canais vistos, limpeza de histórico, reprodução em ecrã inteiro, guia Xtream, formatos de imagem e volume.
 
+A versão de teste 1.1 acrescenta filmes e séries a pedido com capas, temporadas/episódios Xtream, conta OpenSubtitles com chave API pessoal, importação SRT/WebVTT, HUD para arrastar e redimensionar legendas, atraso manual e tentativa experimental de sincronização por áudio. Dois toques no vídeo fecham o leitor e regressam ao catálogo; um toque mostra/esconde os controlos. Existe saída visível também com controlos ocultos.
+
+Definições nativas com reprodução (velocidade, início automático, repetição, ciclo A–B), vídeo (formato, zoom, rotação e espelho), áudio (faixas, silêncio e amplificação até 200%), legendas, OpenSubtitles, aparência e gestos. Picture-in-picture, modo ambiente e normalização automática não estão disponíveis nesta versão do leitor nativo e são identificados como tal na interface.
+
+A análise de áudio é local, experimental e depende de o iOS conseguir ler uma amostra da origem. Pode abrir uma ligação adicional ao fornecedor. Música, dobragem ou cortes diferentes podem impedir o ajuste. Não envia áudio para serviços de IA, não usa microfone e não aplica a sugestão sem confirmação do utilizador. Legendas gravadas no vídeo e legendas internas do VLC não são arrastadas pelo HUD. A reprodução e os gestos precisam de validação num iPhone físico.
+
 ## Compilar
 
 No GitHub, abre Actions, escolhe **Compilar IPA para AltStore** e carrega em **Run workflow**. Descarrega o artefacto **IPTV-Madureira-iOS**, extrai o ZIP e importa o ficheiro `.ipa` no AltStore Classic.

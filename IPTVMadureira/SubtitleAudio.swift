@@ -7,7 +7,7 @@ enum SubtitleAudio {
         let tracks = try await asset.loadTracks(withMediaType:.audio)
         guard let track = tracks.first else { throw AppError.message("Esta origem não permite analisar a faixa de áudio. Usa o ajuste manual.") }
         try Task.checkCancellation()
-        return try await Task.detached(priority:.utility) {
+        let analysis = Task.detached(priority:.utility) { () throws -> Double? in
             let reader = try AVAssetReader(asset:asset)
             let output = AVAssetReaderTrackOutput(track:track,outputSettings:[AVFormatIDKey:kAudioFormatLinearPCM,AVSampleRateKey:8000,AVNumberOfChannelsKey:1,AVLinearPCMBitDepthKey:16,AVLinearPCMIsFloatKey:false,AVLinearPCMIsNonInterleaved:false])
             guard reader.canAdd(output) else { throw AppError.message("Este formato não permite analisar o áudio no iPhone.") }
@@ -38,6 +38,7 @@ enum SubtitleAudio {
             if reader.status == .failed { throw AppError.message("O iOS não conseguiu analisar esta origem. Usa o ajuste manual.") }
             let samples:[(Double,Double)] = counts.indices.filter { counts[$0]>0 }.map { (start+(Double($0)+0.5)/10,sqrt(energy[$0]/Double(counts[$0]))) }
             return SubtitleCore.estimate(samples:samples,cues:cues)
-        }.value
+        }
+        return try await withTaskCancellationHandler(operation: { try await analysis.value },onCancel: { analysis.cancel() })
     }
 }
