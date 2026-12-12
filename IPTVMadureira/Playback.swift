@@ -268,14 +268,16 @@ struct PlayerScreen: View {
             NativeVideo(engine: engine).ignoresSafeArea()
                 .scaleEffect(preferences.zoom).rotationEffect(.degrees(Double(preferences.rotation)))
                 .scaleEffect(x: preferences.mirror ? -1 : 1, y: 1)
-                .contentShape(Rectangle())
+            // Handle gestures above the VLC drawable: its native subviews must not swallow taps.
+            Color.clear.ignoresSafeArea().contentShape(Rectangle()).allowsHitTesting(!hud)
                 .gesture(TapGesture(count: 2).exclusively(before: TapGesture(count: 1)).onEnded { value in
                     switch value {
                     case .first: engine.stop(); dismiss()
                     case .second: controls.toggle(); scheduleHide()
                     }
                 })
-            SubtitleHUDOverlay(engine: engine, editing: $hud)
+            // Keep captions visible, but let taps pass through unless the HUD is being edited.
+            SubtitleHUDOverlay(engine: engine, editing: $hud).allowsHitTesting(hud)
             if preferences.stats { VStack { Text(engine.statistics).font(.caption.monospaced()).padding(8).background(.black.opacity(0.7));Spacer() }.padding(.top,65).allowsHitTesting(false) }
             if controls || engine.failed {
                 VStack {

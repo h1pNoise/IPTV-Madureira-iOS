@@ -6,4 +6,6 @@ Inclui todas as funções da versão de teste 1.1: filmes/séries com capas, Ope
 
 Novo botão Ecrã inteiro no fundo, imediatamente à direita de Vídeo. Esconde os controlos e solicita orientação horizontal no iPhone; ao fechar o leitor repõe a orientação anterior. O pedido de rotação depende das permissões/estado do iOS. Os dois toques continuam a fechar o leitor.
 
+Corrige toques para mostrar/esconder controlos: a zona de interação fica acima do vídeo nativo VLC, e a camada de legendas só recebe toques quando o HUD está em edição. Um toque no vídeo alterna as opções tanto antes como depois de entrar em ecrã inteiro.
+
 Testes automáticos verificam normalização de parâmetros e aceitação/rejeição de destinos de redirecionamento, além das regressões de catálogo e legendas. Sem teste com conta real OpenSubtitles nesta sessão; reprodução e sincronização experimental ainda precisam de validação num iPhone físico.
