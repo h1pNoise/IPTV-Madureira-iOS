@@ -43,7 +43,17 @@ enum OSVault {
     }
 }
 final class OSNoRedirect: NSObject, URLSessionTaskDelegate {
-    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
+    private var redirects: [Int:Int] = [:]
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        guard let original = task.originalRequest,let from = original.url,let to = request.url,
+              (original.httpMethod ?? "GET") == "GET",OSRedirectRules.allowed(from:from,to:to),
+              redirects[task.taskIdentifier,default:0]<3 else { completionHandler(nil);return }
+        redirects[task.taskIdentifier,default:0]+=1
+        var next = request
+        // URLSession may strip Authorization on host changes. Restore it only after strict validation.
+        for field in ["Api-Key","Authorization","User-Agent","Accept"] { next.setValue(original.value(forHTTPHeaderField:field),forHTTPHeaderField:field) }
+        completionHandler(next)
+    }
 }
 enum OSService {
     static let hosts = ["api.opensubtitles.com","vip-api.opensubtitles.com"]
@@ -66,7 +76,7 @@ enum OSService {
         guard hosts.contains(account.host),["login","subtitles","download"].contains(path),account.key.count >= 8,account.key.count <= 512,
               account.key.unicodeScalars.allSatisfy({ $0.value >= 33 && $0.value <= 126 }) else { throw AppError.message("Introduz uma chave API válida na conta OpenSubtitles.") }
         var parts = URLComponents(string:"https://\(account.host)/api/v1/\(path)")!
-        if !query.isEmpty { parts.queryItems = query.sorted { $0.name < $1.name } }
+        if !query.isEmpty { parts.queryItems = OSRedirectRules.canonical(query) }
         var request = URLRequest(url:parts.url!);request.setValue(account.key,forHTTPHeaderField:"Api-Key");request.setValue("IPTVMadureira v1.1",forHTTPHeaderField:"User-Agent");request.setValue("application/json",forHTTPHeaderField:"Accept")
         if !account.token.isEmpty { request.setValue("Bearer " + account.token,forHTTPHeaderField:"Authorization") }
         if let body { request.httpMethod = "POST";request.setValue("application/json",forHTTPHeaderField:"Content-Type");request.httpBody = try JSONSerialization.data(withJSONObject:body) }
@@ -163,7 +173,7 @@ struct OSSearchScreen: View {
     private func search() {
         let source = engine.sourceID, version = account.revision, credentials = account.credentials
         guard !title.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { message = "Introduz um título.";return }
-        var query = [URLQueryItem(name:"query",value:title),URLQueryItem(name:"languages",value:language),URLQueryItem(name:"order_by",value:"download_count"),URLQueryItem(name:"order_direction",value:"desc")]
+        var query = [URLQueryItem(name:"query",value:title.trimmingCharacters(in:.whitespacesAndNewlines)),URLQueryItem(name:"languages",value:language)]
         for (key,value) in [("season_number",season),("episode_number",episode)] { if !value.isEmpty { guard let number = Int(value),number>0,number<10000 else { message = "Temporada ou episódio inválido.";return };query.append(URLQueryItem(name:key,value:value)) } }
         busy = true;matches = [];message = ""
         task = Task { do {

@@ -61,6 +61,14 @@ struct CoreChecks {
             precondition(abs((SubtitleCore.estimate(samples:samples,cues:cues) ?? 999)-delay)<0.15)
         }
         precondition(SubtitleCore.estimate(samples:(0..<350).map { (Double($0)/10,0) },cues:cues) == nil)
+        let source = URL(string:"https://api.opensubtitles.com/api/v1/subtitles?query=Example")!
+        precondition(OSRedirectRules.allowed(from:source,to:URL(string:"https://vip-api.opensubtitles.com/api/v1/subtitles?query=example")!))
+        for target in ["http://api.opensubtitles.com/api/v1/subtitles", "https://evil.example/api/v1/subtitles", "https://api.opensubtitles.com/api/v1/login", "https://user:password@api.opensubtitles.com/api/v1/subtitles", "https://api.opensubtitles.com:444/api/v1/subtitles"] {
+            precondition(!OSRedirectRules.allowed(from:source,to:URL(string:target)!))
+        }
+        let canonical = OSRedirectRules.canonical([URLQueryItem(name:"query",value:"Example Film"),URLQueryItem(name:"languages",value:"pt-PT")])
+        precondition(canonical.map(\.name) == ["languages","query"] && canonical[0].value == "pt-pt" && canonical[1].value == "example film")
+        print("OpenSubtitles canonical query and safe redirect checks passed")
         print("VOD classification, old cache compatibility, SRT and synchronization checks passed")
     }
 }
