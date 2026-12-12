@@ -272,6 +272,7 @@ struct PlayerScreen: View {
 
     private var choice: ChannelChoice { selection.queue[position] }
     private var channel: Channel { choice.variants[variant] }
+    private var playbackControlsVisible: Bool { !hud && (controls || engine.failed) }
 
     var body: some View {
         ZStack {
@@ -288,9 +289,9 @@ struct PlayerScreen: View {
                     }
                 })
             // Keep captions visible, but let taps pass through unless the HUD is being edited.
-            SubtitleHUDOverlay(engine: engine, editing: $hud,bottomInset:controls ? controlPanelHeight : 0).allowsHitTesting(hud).zIndex(20)
-            if preferences.stats { VStack { Text(engine.statistics).font(.caption.monospaced()).padding(8).background(.black.opacity(0.7));Spacer() }.padding(.top,65).allowsHitTesting(false) }
-            if controls || engine.failed {
+            SubtitleHUDOverlay(engine: engine, editing: $hud,bottomInset:playbackControlsVisible ? controlPanelHeight : 0).allowsHitTesting(hud).zIndex(20)
+            if preferences.stats && !hud { VStack { Text(engine.statistics).font(.caption.monospaced()).padding(8).background(.black.opacity(0.7));Spacer() }.padding(.top,65).allowsHitTesting(false) }
+            if playbackControlsVisible {
                 VStack {
                     HStack {
                         Button { engine.stop(); dismiss() } label: { Label("Canais", systemImage: "chevron.left") }
@@ -366,7 +367,7 @@ struct PlayerScreen: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 16) {
                     if channel.kind == .live { Button("Guia") { hideTask?.cancel(); guide = true } }
-                    Button("HUD") { hideTask?.cancel();hud.toggle() }
+                    Button("HUD") { hideTask?.cancel();controls = false;hud = true }
                     Button("Definições") { hideTask?.cancel();settings = true }
                     if channel.kind != .live { Button("OpenSubtitles") { hideTask?.cancel();opensubtitles = true } }
                     if choice.variants.count > 1 {
