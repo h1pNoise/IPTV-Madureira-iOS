@@ -22,6 +22,15 @@
       "category": "entertainment",
       "versions": [
         {
+          "version": "1.1.1",
+          "buildVersion": "3",
+          "date": "2026-12-12",
+          "localizedDescription": "Corrige pesquisa OpenSubtitles HTTP 301 e toques para mostrar/esconder controlos. Novo botão Ecrã inteiro à direita de Vídeo. Dois toques continuam a fechar o leitor.",
+          "downloadURL": "https://github.com/h1pNoise/IPTV-Madureira-iOS/releases/download/v1.1.1/IPTV-Madureira-iOS.ipa",
+          "size": 18961576,
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "1.1.0",
           "buildVersion": "2",
           "date": "2026-12-12",
