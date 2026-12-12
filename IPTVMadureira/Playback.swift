@@ -248,6 +248,7 @@ struct PlayerScreen: View {
     @State private var hud = false
     @State private var opensubtitles = false
     @StateObject private var preferences = PlayerPreferences()
+    @State private var orientationBeforeFullscreen: UIInterfaceOrientationMask?
     @State private var hideTask: Task<Void, Never>?
     @State private var autoTried = Set<Int>()
     @AppStorage("imageMode") private var imageMode = ImageMode.fit.rawValue
@@ -302,7 +303,7 @@ struct PlayerScreen: View {
             engine.onPlaying = { if channel.kind == .live { library.remember(choice.id) } }
             tune()
         }
-        .onDisappear { hideTask?.cancel(); engine.stop() }
+        .onDisappear { hideTask?.cancel(); engine.stop();restoreOrientation() }
         .onChange(of: imageMode) { value in engine.setMode(ImageMode(rawValue: value) ?? .fit) }
         .onChange(of: scenePhase) { phase in if phase != .active { engine.pause(); controls = true } }
         .onChange(of: engine.failed) { failed in
@@ -381,11 +382,35 @@ struct PlayerScreen: View {
                         }
                         Button("Repetir transmissão") { startVariant() }
                     }
+                    Button { enterFullscreen() } label: {
+                        Label("Ecrã inteiro",systemImage:"arrow.up.left.and.arrow.down.right")
+                    }.accessibilityLabel("Entrar em ecrã inteiro")
                 }.buttonStyle(.bordered)
             }
         }.padding().background(.ultraThinMaterial)
     }
 
+    private func enterFullscreen() {
+        hideTask?.cancel();hud = false;controls = false
+        guard UIDevice.current.userInterfaceIdiom == .phone,
+              let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where:{ $0.activationState == .foregroundActive }) else { return }
+        if orientationBeforeFullscreen == nil {
+            switch scene.interfaceOrientation {
+            case .landscapeLeft: orientationBeforeFullscreen = .landscapeLeft
+            case .landscapeRight: orientationBeforeFullscreen = .landscapeRight
+            case .portraitUpsideDown: orientationBeforeFullscreen = .portraitUpsideDown
+            default: orientationBeforeFullscreen = .portrait
+            }
+        }
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations:.landscapeRight)) { _ in
+            // The video stays full screen if rotation is unavailable or locked by iOS.
+        }
+    }
+    private func restoreOrientation() {
+        guard let orientation = orientationBeforeFullscreen,
+              let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where:{ $0.activationState == .foregroundActive }) else { return }
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations:orientation)) { _ in }
+    }
     private func tune() {
         autoTried = []
         variant = 0
