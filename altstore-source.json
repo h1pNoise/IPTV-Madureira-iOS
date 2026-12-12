@@ -22,6 +22,15 @@
       "category": "entertainment",
       "versions": [
         {
+          "version": "1.1.2",
+          "buildVersion": "4",
+          "date": "2026-12-12",
+          "localizedDescription": "HUD e legendas à frente dos menus. Abrir o HUD esconde os controlos. A legenda sobe temporariamente acima da barra de progresso. Sincronização experimental usa o áudio já reproduzido pelo VLC, sem segunda ligação ao fornecedor.",
+          "downloadURL": "https://github.com/h1pNoise/IPTV-Madureira-iOS/releases/download/v1.1.2/IPTV-Madureira-iOS.ipa",
+          "size": 18968400,
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "1.1.1",
           "buildVersion": "3",
           "date": "2026-12-12",

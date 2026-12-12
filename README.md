@@ -8,7 +8,7 @@ A versão de teste 1.1 acrescenta filmes e séries a pedido com capas, temporada
 
 Definições nativas com reprodução (velocidade, início automático, repetição, ciclo A–B), vídeo (formato, zoom, rotação e espelho), áudio (faixas, silêncio e amplificação até 200%), legendas, OpenSubtitles, aparência e gestos. Picture-in-picture, modo ambiente e normalização automática não estão disponíveis nesta versão do leitor nativo e são identificados como tal na interface.
 
-A análise de áudio é local, experimental e depende de o iOS conseguir ler uma amostra da origem. Pode abrir uma ligação adicional ao fornecedor. Música, dobragem ou cortes diferentes podem impedir o ajuste. Não envia áudio para serviços de IA, não usa microfone e não aplica a sugestão sem confirmação do utilizador. Legendas gravadas no vídeo e legendas internas do VLC não são arrastadas pelo HUD. A reprodução e os gestos precisam de validação num iPhone físico.
+A partir da 1.1.2, a análise experimental usa a medição de intensidade do áudio que o VLC já reproduz durante cerca de 40 segundos. Não abre outra ligação ao fornecedor. Música, dobragem, faixas sem medições ou cortes diferentes podem impedir o ajuste. Não envia áudio para serviços de IA, não usa microfone e não aplica a sugestão sem confirmação do utilizador. Legendas gravadas no vídeo e legendas internas do VLC não são arrastadas pelo HUD. A reprodução e os gestos precisam de validação num iPhone físico.
 
 ## Compilar
 
